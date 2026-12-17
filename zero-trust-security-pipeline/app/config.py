@@ -13,11 +13,8 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # OAuth providers
-    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
-    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
-    GITHUB_CLIENT_ID = os.environ.get("GITHUB_CLIENT_ID")
-    GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET")
+    # Team registration
+    TEAM_INVITE_CODE = os.environ.get("TEAM_INVITE_CODE")
 
     # Session security
     SESSION_COOKIE_HTTPONLY = True
@@ -26,11 +23,3 @@ class Config:
 
     # CSRF protection
     WTF_CSRF_ENABLED = True
-
-    # Background scan queue
-    SCAN_WORKER_ENABLED = os.environ.get(
-        "SCAN_WORKER_ENABLED", "true"
-    ).lower() in ("1", "true", "yes")
-    SCAN_QUEUE_POLL_SECONDS = float(
-        os.environ.get("SCAN_QUEUE_POLL_SECONDS", "1")
-    )

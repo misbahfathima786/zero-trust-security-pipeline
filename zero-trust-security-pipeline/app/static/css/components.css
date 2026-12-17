@@ -8,25 +8,15 @@
 
 :root {
     /* Status palette: one place to change colours for the whole app. */
-    --passed: var(--success-color);   --passed-bg: var(--success-soft);
-    --failed: var(--danger-color);    --failed-bg: var(--danger-soft);
-    --warning: var(--warning-color);  --warning-bg: var(--warning-soft);
-    --running: var(--accent-primary); --running-bg: var(--primary-light);
-    --pending: var(--text-secondary); --pending-bg: var(--surface-muted);
-    --blocked: var(--danger-color);  --blocked-bg: var(--danger-soft);
-    --skipped: var(--text-secondary); --skipped-bg: var(--surface-muted);
+    --passed: #1b6b49;   --passed-bg: #e3f4ec;
+    --failed: #b3303f;   --failed-bg: #fde8eb;
+    --warning: #8a5a0a;  --warning-bg: #fdf1d6;
+    --running: #1d4fa3;  --running-bg: #e6efff;
+    --pending: #55516b;  --pending-bg: #eeedf3;
+    --blocked: #7a1f5f;  --blocked-bg: #f8e6f2;
+    --skipped: #6b6785;  --skipped-bg: #f3f2f7;
 
     --radius: 14px;
-}
-
-html[data-theme="dark"] {
-    --passed: var(--success-color);   --passed-bg: var(--success-soft);
-    --failed: var(--danger-color);   --failed-bg: var(--danger-soft);
-    --warning: var(--warning-color); --warning-bg: var(--warning-soft);
-    --running: var(--accent-primary); --running-bg: var(--primary-light);
-    --pending: var(--text-secondary); --pending-bg: var(--surface-muted);
-    --blocked: var(--danger-color);  --blocked-bg: var(--danger-soft);
-    --skipped: var(--text-secondary); --skipped-bg: var(--surface-muted);
 }
 
 /* ---------- Accessibility helpers ---------- */
@@ -91,34 +81,11 @@ html[data-theme="dark"] {
 }
 
 .sidebar-brand__logo {
-    color: #69c6ff;
+    color: #b9a5f5;
 }
 
 .nav-item .icon {
     opacity: 0.9;
-}
-
-.sidebar-brand__logo {
-    filter: drop-shadow(0 0 10px rgba(88, 184, 255, 0.22));
-}
-
-.sidebar-nav {
-    gap: 5px;
-}
-
-.nav-item {
-    min-height: 42px;
-    border: 1px solid transparent;
-    font-weight: 550;
-}
-
-.nav-item:hover {
-    transform: translateX(2px);
-}
-
-.sidebar-bottom {
-    padding-left: 8px;
-    padding-right: 8px;
 }
 
 /* ---------- Layout bits ---------- */
@@ -196,16 +163,11 @@ html[data-theme="dark"] {
     background: currentColor;
 }
 
-.sev--critical { color: var(--severity-critical); }
-.sev--high     { color: var(--severity-high); }
-.sev--medium   { color: var(--severity-medium); }
-.sev--low      { color: var(--severity-low); }
-.sev--info     { color: var(--severity-info); }
-
-.chart-point--critical { stroke: var(--severity-critical); }
-.chart-point--high { stroke: var(--severity-high); }
-.chart-point--medium { stroke: var(--severity-medium); }
-.chart-point--low { stroke: var(--severity-low); }
+.sev--critical { color: #c72f40; }
+.sev--high     { color: #c7640f; }
+.sev--medium   { color: #99700a; }
+.sev--low      { color: #1b6b49; }
+.sev--info     { color: #1d4fa3; }
 
 /* ---------- Summary cards ---------- */
 
@@ -366,7 +328,7 @@ html[data-theme="dark"] {
 }
 
 .data-table tbody tr:hover {
-    background: var(--surface-muted);
+    background: #fbfaff;
 }
 
 .data-table--compact td,
@@ -406,8 +368,8 @@ a.cell-sub {
     font-size: 14px;
 }
 
-.notice--info    { background: var(--running-bg); border-color: var(--border); color: var(--running); }
-.notice--blocked { background: var(--blocked-bg); border-color: var(--border); color: var(--blocked); }
+.notice--info    { background: var(--running-bg); border-color: #c5d8fb; color: var(--running); }
+.notice--blocked { background: var(--blocked-bg); border-color: #ebc4de; color: var(--blocked); }
 
 /* ---------- Empty state ---------- */
 
@@ -494,25 +456,6 @@ a.cell-sub {
     .card__head { flex-wrap: wrap; }
     .tabs { overflow-x: auto; flex-wrap: nowrap; }
     .tabs__tab { white-space: nowrap; }
-}
-
-@media (max-width: 900px) {
-    .dashboard-main {
-        padding-left: 24px;
-        padding-right: 24px;
-    }
-}
-
-@media (max-width: 550px) {
-    .dashboard-main {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
-    .table-wrap {
-        max-width: 100%;
-        overscroll-behavior-x: contain;
-    }
 }
 
 /* Keep the long tagline on one line inside the 250px sidebar. */

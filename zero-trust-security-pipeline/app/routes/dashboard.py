@@ -1,12 +1,8 @@
-from flask import Blueprint, current_app, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 
 from app.services import runs as run_service
-from app.services.scan_queue import (
-    ScanQueueError,
-    enqueue_scan,
-    get_scan_job_status,
-)
+from app.services import pipeline_runner
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -72,53 +68,24 @@ def upload():
 
     branch = request.form.get("branch", "main").strip() or "main"
 
-    try:
-        run_id, job_id = enqueue_scan(
-            user_id=current_user.id,
-            uploaded_files=uploaded_files,
-            project_name=project_name,
-            branch=branch,
-        )
-    except ScanQueueError as error:
-        if is_ajax:
-            return jsonify({"success": False, "error": str(error)}), 400
-        flash(str(error), "warning")
-        return redirect(url_for("dashboard.index"))
-    except Exception:
-        current_app.logger.exception("Unable to enqueue dashboard scan")
-        msg = "The scan could not be queued. Please try again."
-        if is_ajax:
-            return jsonify({"success": False, "error": msg}), 503
-        flash(msg, "danger")
-        return redirect(url_for("dashboard.index"))
+    success, run_id, msg = pipeline_runner.run_pipeline(
+        user_id=current_user.id,
+        uploaded_files=uploaded_files,
+        project_name=project_name,
+        custom_branch=branch,
+    )
 
     if is_ajax:
         return jsonify({
-            "success": True,
+            "success": success,
             "run_id": run_id,
-            "scan_id": run_id,
-            "job_id": job_id,
-            "status": "queued",
-            "message": "Scan queued for background processing.",
-            "status_url": url_for("scans_api.scan_status", scan_id=run_id),
+            "message": msg,
             "redirect_url": url_for("pipeline.detail", run_id=run_id),
-        }), 202
+        })
 
-    flash(f"Scan #{run_id} queued for background processing.", "success")
-    return redirect(url_for("pipeline.detail", run_id=run_id))
-
-
-@dashboard_bp.route("/jobs/<int:scan_id>", methods=["GET"])
-@login_required
-def job_status(scan_id):
-    status = get_scan_job_status(scan_id, current_user.id)
-    if status is None:
-        return jsonify({
-            "error": {
-                "code": "scan_not_found",
-                "message": "The requested scan does not exist.",
-            }
-        }), 404
-    status["status_url"] = url_for("dashboard.job_status", scan_id=scan_id)
-    status["redirect_url"] = url_for("pipeline.detail", run_id=scan_id)
-    return jsonify(status)
+    if success:
+        flash(f"Files uploaded successfully! Build #{run_id} scan completed.", "success")
+        return redirect(url_for("pipeline.detail", run_id=run_id))
+    else:
+        flash(f"Upload or scanning error: {msg}", "danger")
+        return redirect(url_for("pipeline.detail", run_id=run_id))

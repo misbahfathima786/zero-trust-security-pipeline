@@ -1,5 +1,5 @@
 
-import secrets
+import hmac
 from urllib.parse import urlparse
 
 from flask import (
@@ -18,7 +18,6 @@ from flask_login import (
 )
 
 from app.extensions import db
-from app.extensions import oauth
 from app.models.user import User
 from app.forms import LoginForm, SignupForm, ForgotPasswordForm
 
@@ -65,7 +64,18 @@ def signup():
 
     if form.validate_on_submit():
         email = form.email.data.strip().lower()
-        if User.query.filter_by(email=email).first():
+        invite_code = current_app.config.get("TEAM_INVITE_CODE")
+
+        if not invite_code:
+            flash("Registration is currently unavailable.", "danger")
+
+        elif not hmac.compare_digest(
+            form.invite_code.data.strip(),
+            invite_code
+        ):
+            flash("Invalid team invitation code.", "danger")
+
+        elif User.query.filter_by(email=email).first():
             flash("An account with this email already exists.", "warning")
 
         else:
@@ -82,77 +92,6 @@ def signup():
             return redirect(url_for("auth.login"))
 
     return render_template("auth/signup.html", form=form)
-
-
-@auth_bp.route("/oauth/<provider>")
-def oauth_login(provider):
-    if provider not in ("google", "github"):
-        flash("Unsupported login provider.", "danger")
-        return redirect(url_for("auth.login"))
-
-    if not getattr(oauth, provider, None):
-        flash(
-            f"{provider.capitalize()} login is not configured yet.",
-            "warning",
-        )
-        return redirect(url_for("auth.login"))
-
-    return getattr(oauth, provider).authorize_redirect(
-        url_for("auth.oauth_callback", provider=provider, _external=True)
-    )
-
-
-@auth_bp.route("/oauth/<provider>/callback")
-def oauth_callback(provider):
-    if provider not in ("google", "github") or not getattr(oauth, provider, None):
-        flash("Unsupported login provider.", "danger")
-        return redirect(url_for("auth.login"))
-
-    client = getattr(oauth, provider)
-
-    try:
-        token = client.authorize_access_token()
-
-        if provider == "google":
-            profile = client.get("userinfo").json()
-            email = profile.get("email")
-            display_name = profile.get("name") or profile.get("given_name") or "Google User"
-        else:
-            profile = client.get("user").json()
-            email = profile.get("email")
-            display_name = profile.get("name") or profile.get("login") or "GitHub User"
-
-            if not email:
-                emails = client.get("user/emails").json()
-                email = next(
-                    (
-                        item["email"]
-                        for item in emails
-                        if item.get("primary") and item.get("verified")
-                    ),
-                    None,
-                )
-
-        if not email:
-            raise ValueError("The provider did not return a verified email address.")
-
-        email = email.strip().lower()
-        user = User.query.filter_by(email=email).first()
-
-        if not user:
-            user = User(display_name=display_name.strip()[:80], email=email)
-            user.set_password(secrets.token_urlsafe(32))
-            db.session.add(user)
-            db.session.commit()
-
-        login_user(user)
-        flash("Login successful!", "success")
-        return redirect(url_for("dashboard.index"))
-
-    except Exception as error:
-        current_app.logger.warning("OAuth login failed for %s: %s", provider, error)
-        flash("Social login failed. Please try another login method.", "danger")
-        return redirect(url_for("auth.login"))
 
 
 @auth_bp.route("/logout", methods=["POST"])
