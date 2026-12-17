@@ -26,7 +26,6 @@ from app.models.scan import Project, ScanRun
 from app.services import scanner_gitleaks
 from app.services import scanner_trivy
 from app.services import policy_engine
-from app.services.result_schema import normalize_run
 
 # Maximum upload limits
 MAX_ZIP_EXTRACT_SIZE = 100 * 1024 * 1024  # 100 MB max uncompressed
@@ -137,38 +136,7 @@ def _generate_sbom_components(target_dir):
     return components
 
 
-def _save_scan_record(run_dict, project=None):
-    """Create or update a persisted scan record."""
-    scan = ScanRun.query.filter_by(run_id=run_dict["run_id"]).first()
-    if scan is None:
-        scan = ScanRun(
-            run_id=run_dict["run_id"],
-            user_id=run_dict["user_id"],
-            commit=run_dict["commit"],
-            branch=run_dict["branch"],
-            trigger=run_dict["trigger"],
-            overall_status=run_dict["overall_status"],
-            duration_s=run_dict["duration_s"],
-            timestamp=run_dict["timestamp"],
-            data_json=json.dumps(run_dict),
-        )
-        if project is not None:
-            scan.project_id = project.id
-        db.session.add(scan)
-    else:
-        scan.commit = run_dict["commit"]
-        scan.branch = run_dict["branch"]
-        scan.trigger = run_dict["trigger"]
-        scan.overall_status = run_dict["overall_status"]
-        scan.duration_s = run_dict["duration_s"]
-        scan.timestamp = run_dict["timestamp"]
-        scan.data_json = json.dumps(run_dict)
-        if project is not None:
-            scan.project_id = project.id
-    db.session.commit()
-
-
-def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_branch="main", run_id=None):
+def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_branch="main"):
     """Execute complete security pipeline on uploaded files.
 
     Args:
@@ -185,12 +153,9 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
     timestamp_iso = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     time_str = now_utc.strftime("%H:%M:%S")
 
-    # Allocate a unique run_id unless a queued scan already reserved one.
-    if run_id is None:
-        max_run = db.session.query(db.func.max(ScanRun.run_id)).scalar()
-        run_id = (max_run or 100) + 1
-    else:
-        run_id = int(run_id)
+    # Allocate a unique run_id (increment from max existing or start at 101)
+    max_run = db.session.query(db.func.max(ScanRun.run_id)).scalar()
+    run_id = (max_run or 100) + 1
 
     # Prepare user-isolated scan workspace in instance/uploads
     instance_dir = Path(__file__).resolve().parents[2] / "instance"
@@ -259,8 +224,19 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
             "user_id": user_id,
             "project_name": project_name,
         }
-        run_dict["normalized"] = normalize_run(run_dict)
-        _save_scan_record(run_dict)
+        scan_record = ScanRun(
+            run_id=run_id,
+            user_id=user_id,
+            commit="upload",
+            branch=custom_branch,
+            trigger="manual_upload",
+            overall_status="blocked",
+            duration_s=int(time.time() - start_time),
+            timestamp=timestamp_iso,
+            data_json=json.dumps(run_dict)
+        )
+        db.session.add(scan_record)
+        db.session.commit()
         return False, run_id, validation_err
 
     build_logs.append({"time": time_str, "level": "info", "message": f"Validated {len(uploaded_files)} file(s). Extension checks passed."})
@@ -328,8 +304,19 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
             "user_id": user_id,
             "project_name": project_name,
         }
-        run_dict["normalized"] = normalize_run(run_dict)
-        _save_scan_record(run_dict)
+        scan_record = ScanRun(
+            run_id=run_id,
+            user_id=user_id,
+            commit="upload",
+            branch=custom_branch,
+            trigger="manual_upload",
+            overall_status="blocked",
+            duration_s=int(time.time() - start_time),
+            timestamp=timestamp_iso,
+            data_json=json.dumps(run_dict)
+        )
+        db.session.add(scan_record)
+        db.session.commit()
         return False, run_id, "Archive extraction failed security checks."
 
     # -------------------------------------------------------------
@@ -462,13 +449,7 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
     # Stage 6: Security Policy Evaluation
     # -------------------------------------------------------------
     p_start = time.time()
-    policy_res = policy_engine.evaluate_policy(
-        gitleaks_res,
-        trivy_res,
-        sbom_components=sbom_components,
-        run_id=run_id,
-        project_name=project_name,
-    )
+    policy_res = policy_engine.evaluate_policy(gitleaks_res, trivy_res)
     p_dur = max(1, int(time.time() - p_start))
 
     for log_msg in policy_res.get("logs", []):
@@ -540,8 +521,6 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
         },
         "policy": {
             "result": policy_res["result"],
-            "decision": policy_res.get("decision"),
-            "reasons": policy_res.get("reasons", []),
             "rules": policy_res["rules"],
         },
         "sbom_artifact": sbom_filename,
@@ -555,7 +534,6 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
         "user_id": user_id,
         "project_name": project_name,
     }
-    run_dict["normalized"] = normalize_run(run_dict)
 
     # Save summary report
     with open(reports_dir / "summary.json", "w", encoding="utf-8") as sum_f:
@@ -573,6 +551,19 @@ def run_pipeline(user_id, uploaded_files, project_name="Project Scan", custom_br
     db.session.add(project_rec)
     db.session.flush()
 
-    _save_scan_record(run_dict, project_rec)
+    scan_record = ScanRun(
+        run_id=run_id,
+        user_id=user_id,
+        project_id=project_rec.id,
+        commit=run_dict["commit"],
+        branch=custom_branch,
+        trigger="manual_upload",
+        overall_status=overall_status,
+        duration_s=total_duration,
+        timestamp=timestamp_iso,
+        data_json=json.dumps(run_dict),
+    )
+    db.session.add(scan_record)
+    db.session.commit()
 
     return True, run_id, "Scan pipeline executed successfully."

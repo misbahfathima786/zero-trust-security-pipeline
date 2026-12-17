@@ -16,9 +16,6 @@
     gap: 8px;
     border-bottom: 1px solid var(--border);
     margin-bottom: 22px;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
 }
 
 .vuln-tabs .tabs__tab {
@@ -98,25 +95,25 @@
 }
 
 /* Specific Card Severities */
-.vuln-card--critical { border-left: 4px solid var(--severity-critical); }
-.vuln-card--critical .vuln-card__dot { background: var(--severity-critical); }
-.vuln-card--critical .vuln-card__value { color: var(--severity-critical); }
+.vuln-card--critical { border-left: 4px solid #c72f40; }
+.vuln-card--critical .vuln-card__dot { background: #c72f40; }
+.vuln-card--critical .vuln-card__value { color: #c72f40; }
 
-.vuln-card--high { border-left: 4px solid var(--severity-high); }
-.vuln-card--high .vuln-card__dot { background: var(--severity-high); }
-.vuln-card--high .vuln-card__value { color: var(--severity-high); }
+.vuln-card--high { border-left: 4px solid #c7640f; }
+.vuln-card--high .vuln-card__dot { background: #c7640f; }
+.vuln-card--high .vuln-card__value { color: #c7640f; }
 
-.vuln-card--medium { border-left: 4px solid var(--severity-medium); }
-.vuln-card--medium .vuln-card__dot { background: var(--severity-medium); }
-.vuln-card--medium .vuln-card__value { color: var(--severity-medium); }
+.vuln-card--medium { border-left: 4px solid #d49300; }
+.vuln-card--medium .vuln-card__dot { background: #d49300; }
+.vuln-card--medium .vuln-card__value { color: #99700a; }
 
-.vuln-card--low { border-left: 4px solid var(--severity-low); }
-.vuln-card--low .vuln-card__dot { background: var(--severity-low); }
-.vuln-card--low .vuln-card__value { color: var(--severity-low); }
+.vuln-card--low { border-left: 4px solid #1b6b49; }
+.vuln-card--low .vuln-card__dot { background: #1b6b49; }
+.vuln-card--low .vuln-card__value { color: #1b6b49; }
 
-.vuln-card--info { border-left: 4px solid var(--severity-info); }
-.vuln-card--info .vuln-card__dot { background: var(--severity-info); }
-.vuln-card--info .vuln-card__value { color: var(--severity-info); }
+.vuln-card--info { border-left: 4px solid #1d4fa3; }
+.vuln-card--info .vuln-card__dot { background: #1d4fa3; }
+.vuln-card--info .vuln-card__value { color: #1d4fa3; }
 
 /* Toolbar */
 .vuln-toolbar {
@@ -155,8 +152,8 @@
     display: inline-block;
     padding: 3px 8px;
     border-radius: 6px;
-    background: var(--success-soft);
-    color: var(--success-color);
+    background: #e3f4ec;
+    color: #1b6b49;
     font-size: 12.5px;
     font-weight: 600;
 }
@@ -204,7 +201,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
     margin-bottom: 20px;
-    background: var(--surface-muted);
+    background: #faf9fd;
     padding: 14px 18px;
     border-radius: 10px;
     border: 1px solid var(--border);
@@ -241,7 +238,7 @@
 }
 
 .vuln-remediation-box {
-    background: var(--success-soft);
+    background: #edf8f3;
     border-left: 4px solid var(--success);
     padding: 14px 16px;
     border-radius: 8px;
@@ -254,7 +251,7 @@
 .vuln-remediation-box p {
     font-size: 14px;
     font-weight: 500;
-    color: var(--success-color);
+    color: #165b3c;
 }
 
 .vuln-refs-list {

@@ -57,6 +57,11 @@ class SignupForm(FlaskForm):
         ]
     )
 
+    invite_code = StringField(
+        "Team Invitation Code",
+        validators=[DataRequired(), Length(max=100)]
+    )
+
     submit = SubmitField("Create Account")
 
 
