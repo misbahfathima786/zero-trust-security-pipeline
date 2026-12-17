@@ -141,7 +141,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 circle.setAttribute("fill", "#ffffff");
                 circle.setAttribute("stroke", s.color);
                 circle.setAttribute("stroke-width", "2.5");
-                circle.setAttribute("class", "chart-point");
+                circle.setAttribute("class", `chart-point ${s.cls.replace("chart-line", "chart-point")}`);
 
                 // Tooltip events
                 circle.addEventListener("mouseenter", function (e) {

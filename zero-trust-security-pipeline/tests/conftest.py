@@ -6,6 +6,7 @@ from pathlib import Path
 # Must be set before app.py is imported (Config reads the environment at import).
 os.environ.setdefault("SECRET_KEY", "test-secret-key-not-real")
 os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["SCAN_WORKER_ENABLED"] = "false"
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))

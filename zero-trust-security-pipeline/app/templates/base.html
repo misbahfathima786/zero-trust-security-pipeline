@@ -7,6 +7,20 @@
 
     <title>{% block title %}Zero Trust Security Pipeline{% endblock %}</title>
 
+    <script>
+        (function () {
+            var theme = "light";
+            try {
+                var savedTheme = localStorage.getItem("securebuild-theme");
+                if (savedTheme === "light" || savedTheme === "dark") {
+                    theme = savedTheme;
+                }
+            } catch (error) {
+                console.warn("SecureBuild could not read the saved theme preference.", error);
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+        }());
+    </script>
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 

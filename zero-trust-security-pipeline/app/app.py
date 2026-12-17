@@ -11,11 +11,11 @@ for _parent in Path(__file__).resolve().parents:
         load_dotenv(_env)
         break
 
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, render_template, url_for
 from flask_login import current_user
 
 from app.config import Config
-from app.extensions import db, login_manager, csrf
+from app.extensions import db, login_manager, csrf, oauth
 from app.models import User, Project, ScanRun
 from app.routes.auth import auth_bp
 from app.routes.dashboard import dashboard_bp
@@ -24,6 +24,9 @@ from app.routes.scans import scans_bp
 from app.routes.vulnerabilities import vulnerabilities_bp
 from app.routes.sbom import sbom_bp
 from app.routes.history import history_bp
+from app.routes.features import features_bp
+from app.routes.scans_api import api_bp
+from app.services.scan_queue import start_scan_worker
 from app.template_helpers import register as register_template_helpers
 
 
@@ -43,6 +46,27 @@ def create_app():
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+    oauth.init_app(app)
+
+    if app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET"):
+        oauth.register(
+            "google",
+            client_id=app.config["GOOGLE_CLIENT_ID"],
+            client_secret=app.config["GOOGLE_CLIENT_SECRET"],
+            server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+            client_kwargs={"scope": "openid email profile"},
+        )
+
+    if app.config.get("GITHUB_CLIENT_ID") and app.config.get("GITHUB_CLIENT_SECRET"):
+        oauth.register(
+            "github",
+            client_id=app.config["GITHUB_CLIENT_ID"],
+            client_secret=app.config["GITHUB_CLIENT_SECRET"],
+            access_token_url="https://github.com/login/oauth/access_token",
+            authorize_url="https://github.com/login/oauth/authorize",
+            api_base_url="https://api.github.com/",
+            client_kwargs={"scope": "read:user user:email"},
+        )
 
     # Load the logged-in user.
     @login_manager.user_loader
@@ -60,6 +84,8 @@ def create_app():
     app.register_blueprint(vulnerabilities_bp, url_prefix="/vulnerabilities")
     app.register_blueprint(sbom_bp, url_prefix="/sbom")
     app.register_blueprint(history_bp, url_prefix="/history")
+    app.register_blueprint(features_bp, url_prefix="/features")
+    app.register_blueprint(api_bp)
     register_template_helpers(app)
 
     # Aliases for vulnerability scan routes.
@@ -70,15 +96,13 @@ def create_app():
 
     @app.route("/")
     def home():
-        if current_user.is_authenticated:
-            return redirect(url_for("dashboard.index"))
-
-        return redirect(url_for("auth.login"))
+        return render_template("home/index.html")
 
     # Create database tables.
     with app.app_context():
         db.create_all()
 
+    start_scan_worker(app)
     return app
 
 

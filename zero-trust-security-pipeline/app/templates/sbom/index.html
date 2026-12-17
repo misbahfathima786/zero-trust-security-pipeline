@@ -11,29 +11,51 @@
 {% endblock %}
 
 {% block page_header %}
-    <div class="page-title-wrap">
-        <div>
-            <h1>Software Bill of Materials (SBOM)</h1>
-            <p>Complete list of software components in your application.</p>
-        </div>
-        <div class="page-header-actions">
-            {% if sbom.components %}
-            <a href="{{ url_for('sbom.export_sbom', run_id=sbom.run_id) }}" class="btn btn--primary" id="export-sbom-btn">
-                {{ icon("download", 16) }} Export SBOM
-            </a>
-            {% else %}
-            <form method="POST" action="{{ url_for('sbom.generate') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn--primary">
-                    {{ icon("sbom", 16) }} Generate SBOM
-                </button>
-            </form>
-            {% endif %}
-        </div>
-    </div>
+    <h1>Software Bill of Materials (SBOM)</h1>
+    <p>Complete list of software components, dependency inventory, and security insights.</p>
 {% endblock %}
 
 {% block page_content %}
+
+<div class="sbom-action-bar">
+    <div class="sbom-action-bar__left">
+        {% if sbom.available_runs %}
+        <label for="sbom-run-select" class="sbom-action-label">Project / Build:</label>
+        <select id="sbom-run-select" class="select sbom-project-select" aria-label="Select project build">
+            {% for r in sbom.available_runs %}
+            <option value="{{ r.run_id }}" {% if sbom.run_id|string == r.run_id|string %}selected{% endif %}>
+                {{ r.project_name }} (#{{ r.run_id }})
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+    </div>
+    <div class="sbom-header-actions">
+        {% if sbom.components %}
+        <div class="sbom-export-dropdown" id="sbom-export-dropdown">
+            <button type="button" class="btn btn--primary sbom-export-trigger" id="export-sbom-btn" aria-haspopup="true" aria-expanded="false">
+                {{ icon("download", 16) }} Export SBOM <span class="sbom-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="sbom-export-menu" id="sbom-export-menu" hidden>
+                <a href="{{ url_for('sbom.export_sbom', run_id=sbom.run_id) }}" class="sbom-export-item">
+                    {{ icon("download", 14) }} CycloneDX (.json)
+                </a>
+                <a href="{{ url_for('sbom.export_spdx_sbom', run_id=sbom.run_id) }}" class="sbom-export-item">
+                    {{ icon("download", 14) }} SPDX (.spdx.json)
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <form method="POST" action="{{ url_for('sbom.generate') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="run_id" value="{{ sbom.run_id or 42 }}">
+            <button type="submit" class="btn btn--primary">
+                {{ icon("sbom", 16) }} Generate SBOM
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
 
 {% if not sbom.components %}
     <section class="card">
@@ -48,7 +70,7 @@
     </section>
 {% else %}
 
-<!-- 3 Summary Cards -->
+<!-- 4 Summary KPI Cards -->
 <section class="sbom-summary-grid" aria-label="SBOM Component Inventory Summary">
     <div class="sbom-card">
         <span class="sbom-card__icon">{{ icon("sbom", 22) }}</span>
@@ -71,75 +93,230 @@
             <span class="sbom-card__label">Transitive Dependencies</span>
         </div>
     </div>
+    <div class="sbom-card">
+        <span class="sbom-card__icon sbom-card__icon--vuln">{{ icon("alert", 22) }}</span>
+        <div>
+            <span class="sbom-card__value" id="count-vulns">{{ sbom.vulnerability_count }}</span>
+            <span class="sbom-card__label">Vulnerabilities</span>
+        </div>
+    </div>
 </section>
 
-<!-- Component Inventory Table -->
-<section class="card" aria-labelledby="sbom-inventory-title">
-    <div class="sbom-toolbar">
-        <div class="sbom-search">
-            <input type="text" id="sbom-search-input" class="input-text" placeholder="Search component name..." aria-label="Search component">
+<!-- Middle Row: Security Insights + Dependency Inventory -->
+<section class="sbom-main-grid">
+    <!-- Security Insights Card -->
+    <article class="card sbom-insights-card" aria-labelledby="sbom-insights-title">
+        <div class="sbom-card-head">
+            <h2 id="sbom-insights-title">{{ icon("shield", 18) }} Security Insights</h2>
         </div>
-        <div class="sbom-filters">
-            <select id="sbom-type-filter" class="select" aria-label="Filter by dependency type">
-                <option value="all">All Types</option>
-                <option value="Direct">Direct</option>
-                <option value="Transitive">Transitive</option>
-            </select>
-            <select id="sbom-license-filter" class="select" aria-label="Filter by license">
-                <option value="all">All Licenses</option>
-                {% for lic in sbom.licenses %}
-                <option value="{{ lic }}">{{ lic }}</option>
-                {% endfor %}
-            </select>
+        <div class="sbom-insights-body">
+            <div class="sbom-donut-wrap">
+                <svg class="sbom-donut" viewBox="0 0 120 120" id="sbom-insights-donut"
+                     data-critical="{{ sbom.security_insights.critical }}"
+                     data-high="{{ sbom.security_insights.high }}"
+                     data-medium="{{ sbom.security_insights.medium }}"
+                     data-low="{{ sbom.security_insights.low }}"
+                     aria-label="Vulnerability severity distribution">
+                    <circle class="sbom-donut-track" cx="60" cy="60" r="44"></circle>
+                </svg>
+                <div class="sbom-donut-center">
+                    <span class="sbom-donut-total">{{ sbom.security_insights.total }}</span>
+                    <span class="sbom-donut-sub">Issues</span>
+                </div>
+            </div>
+            <ul class="sbom-severity-legend">
+                <li>
+                    <span class="legend-left"><span class="legend-dot legend-dot--critical"></span>Critical</span>
+                    <strong>{{ sbom.security_insights.critical }}</strong>
+                </li>
+                <li>
+                    <span class="legend-left"><span class="legend-dot legend-dot--high"></span>High</span>
+                    <strong>{{ sbom.security_insights.high }}</strong>
+                </li>
+                <li>
+                    <span class="legend-left"><span class="legend-dot legend-dot--medium"></span>Medium</span>
+                    <strong>{{ sbom.security_insights.medium }}</strong>
+                </li>
+                <li>
+                    <span class="legend-left"><span class="legend-dot legend-dot--low"></span>Low</span>
+                    <strong>{{ sbom.security_insights.low }}</strong>
+                </li>
+            </ul>
         </div>
-    </div>
+    </article>
 
-    <div class="table-wrap">
-        <table class="data-table" id="sbom-table">
-            <thead>
-                <tr>
-                    <th scope="col">Component</th>
-                    <th scope="col">Version</th>
-                    <th scope="col">License</th>
-                    <th scope="col">Type</th>
-                    <th scope="col" class="cell-action">Details</th>
-                </tr>
-            </thead>
-            <tbody id="sbom-table-body">
-                {% for item in components %}
-                <tr data-name="{{ item.name|lower }}" data-type="{{ item.type }}" data-license="{{ item.license }}">
-                    <td class="cell-component">
-                        <strong>{{ item.name }}</strong>
-                        <span class="cell-sub">{{ item.purl }}</span>
-                    </td>
-                    <td><code>{{ item.version }}</code></td>
-                    <td>
-                        <span class="license-tag">{{ item.license }}</span>
-                    </td>
-                    <td>
-                        <span class="dep-badge dep-badge--{{ item.type|lower }}">{{ item.type }}</span>
-                    </td>
-                    <td class="cell-action">
-                        <button type="button" class="btn btn--link btn-view-component" data-component="{{ item|tojson|forceescape }}">
-                            View
-                        </button>
-                    </td>
-                </tr>
+    <!-- Dependency Inventory Card -->
+    <article class="card sbom-inventory-card" aria-labelledby="sbom-inventory-title">
+        <div class="sbom-card-head sbom-inventory-head">
+            <h2 id="sbom-inventory-title">{{ icon("sbom", 18) }} Dependency Inventory</h2>
+            <div class="sbom-toolbar">
+                <div class="sbom-search">
+                    <input type="text" id="sbom-search-input" class="input-text" placeholder="Search packages..." aria-label="Search component">
+                </div>
+                <div class="sbom-filters">
+                    <select id="sbom-status-filter" class="select" aria-label="Filter by vulnerability status">
+                        <option value="all">All Status</option>
+                        <option value="vulnerable">Vulnerable</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="none">Clean (None)</option>
+                    </select>
+                    <select id="sbom-type-filter" class="select" aria-label="Filter by dependency type">
+                        <option value="all">All Types</option>
+                        <option value="Direct">Direct</option>
+                        <option value="Transitive">Transitive</option>
+                    </select>
+                    <select id="sbom-license-filter" class="select" aria-label="Filter by license">
+                        <option value="all">All Licenses</option>
+                        {% for lic in sbom.licenses %}
+                        <option value="{{ lic }}">{{ lic }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table" id="sbom-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Component</th>
+                        <th scope="col">Version</th>
+                        <th scope="col">License</th>
+                        <th scope="col">Ecosystem</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Vulnerability Status</th>
+                        <th scope="col" class="cell-action">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="sbom-table-body">
+                    {% for item in components %}
+                    <tr data-name="{{ item.name|lower }}"
+                        data-type="{{ item.type }}"
+                        data-license="{{ item.license }}"
+                        data-severity="{{ item.vulnerability_severity }}"
+                        data-vuln-count="{{ item.vulnerability_count }}">
+                        <td class="cell-component">
+                            <strong>{{ item.name }}</strong>
+                            <span class="cell-sub">{{ item.purl }}</span>
+                        </td>
+                        <td><code>{{ item.version }}</code></td>
+                        <td>
+                            <span class="license-tag">{{ item.license }}</span>
+                        </td>
+                        <td>{{ item.ecosystem }}</td>
+                        <td>
+                            <span class="dep-badge dep-badge--{{ item.type|lower }}">{{ item.type }}</span>
+                        </td>
+                        <td>
+                            <span class="vuln-status-badge vuln-status-badge--{{ item.vulnerability_severity }}">
+                                {{ item.vulnerability_status }}
+                            </span>
+                        </td>
+                        <td class="cell-action">
+                            <button type="button" class="btn btn--link btn-view-component" data-component="{{ item|tojson|forceescape }}">
+                                View &rarr;
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sbom-no-match" class="empty-state" hidden>
+            <h3>No components match your search</h3>
+            <p>Try resetting the component search or filter options.</p>
+            <button type="button" class="btn btn--secondary" id="reset-sbom-filter">Reset Filters</button>
+        </div>
+
+        <div class="sbom-pagination" id="sbom-pagination">
+            <span class="pagination-info" id="sbom-pagination-info">Showing 1–{{ [5, sbom.total_count]|min }} of {{ sbom.total_count }} components</span>
+            <div class="sbom-page-controls" id="sbom-page-controls"></div>
+        </div>
+    </article>
+</section>
+
+<!-- Bottom Row: SBOM Details + Dependency Graph -->
+<section class="sbom-bottom-grid">
+    <!-- SBOM Details Card -->
+    <article class="card sbom-details-card" aria-labelledby="sbom-details-title">
+        <div class="sbom-card-head">
+            <h2 id="sbom-details-title">{{ icon("info", 18) }} SBOM Details</h2>
+        </div>
+
+        <div class="sbom-tabs" role="tablist" aria-label="SBOM detail sections">
+            <button type="button" class="sbom-tab is-active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+            <button type="button" class="sbom-tab" role="tab" aria-selected="false" data-tab="graph">Dependency Graph</button>
+            <button type="button" class="sbom-tab" role="tab" aria-selected="false" data-tab="licenses">Licenses</button>
+            <button type="button" class="sbom-tab" role="tab" aria-selected="false" data-tab="metadata">Metadata</button>
+        </div>
+
+        <div class="sbom-tab-panel is-active" id="sbom-tab-overview" role="tabpanel">
+            <div class="sbom-overview-split">
+                <dl class="sbom-kv-list">
+                    <div><dt>Project Name</dt><dd>{{ sbom.project_name }}</dd></div>
+                    <div><dt>Generated On</dt><dd>{{ sbom.timestamp[:19]|replace('T', ' ') if sbom.timestamp else '-' }}</dd></div>
+                    <div><dt>Format</dt><dd>{{ sbom.format }}</dd></div>
+                    <div><dt>Total Dependencies</dt><dd>{{ sbom.total_count }}</dd></div>
+                    <div><dt>Direct Dependencies</dt><dd>{{ sbom.direct_count }}</dd></div>
+                    <div><dt>Transitive Dependencies</dt><dd>{{ sbom.transitive_count }}</dd></div>
+                </dl>
+                <div class="sbom-status-callout">
+                    <span class="sbom-status-icon">{{ icon("check-circle", 24) }}</span>
+                    <strong>SBOM Generated Successfully</strong>
+                    <p>Compliant with CycloneDX 1.5 and SPDX 2.3 export standards.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sbom-tab-panel" id="sbom-tab-graph" role="tabpanel" hidden>
+            <p class="sbom-tab-desc">
+                <strong>{{ sbom.project_name }}</strong> depends directly on <strong>{{ sbom.direct_count }}</strong> packages and transitively on <strong>{{ sbom.transitive_count }}</strong> packages.
+            </p>
+            <button type="button" class="btn btn--secondary btn-open-full-graph">
+                {{ icon("pipeline", 16) }} Open Interactive Dependency Graph
+            </button>
+        </div>
+
+        <div class="sbom-tab-panel" id="sbom-tab-licenses" role="tabpanel" hidden>
+            <ul class="sbom-license-breakdown">
+                {% for lic in sbom.license_breakdown[:6] %}
+                <li>
+                    <span class="license-tag">{{ lic.license }}</span>
+                    <span class="license-bar-wrap"><span class="license-bar" style="width: {{ lic.percent }}%;"></span></span>
+                    <span class="license-count">{{ lic.count }} ({{ lic.percent }}%)</span>
+                </li>
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
+            </ul>
+        </div>
 
-    <div id="sbom-no-match" class="empty-state" hidden>
-        <h3>No components match your search</h3>
-        <p>Try resetting the component search or filter options.</p>
-        <button type="button" class="btn btn--secondary" id="reset-sbom-filter">Reset Filters</button>
-    </div>
+        <div class="sbom-tab-panel" id="sbom-tab-metadata" role="tabpanel" hidden>
+            <dl class="sbom-kv-list">
+                <div><dt>SBOM Engine</dt><dd>SecureBuild SBOM Engine 1.0.0</dd></div>
+                <div><dt>Spec Version</dt><dd>CycloneDX 1.5 / SPDX 2.3</dd></div>
+                <div><dt>Build ID</dt><dd>#{{ sbom.run_id or '-' }}</dd></div>
+                <div><dt>Branch</dt><dd><code>{{ sbom.branch }}</code></dd></div>
+                <div><dt>Commit</dt><dd><code>{{ sbom.commit }}</code></dd></div>
+            </dl>
+        </div>
+    </article>
 
-    <div class="sbom-pagination" id="sbom-pagination">
-        <span class="pagination-info" id="sbom-pagination-info">Showing all {{ sbom.total_count }} components</span>
-        <span class="sbom-format-badge">Format: {{ sbom.format }}</span>
-    </div>
+    <!-- Dependency Graph Card -->
+    <article class="card sbom-graph-card" aria-labelledby="sbom-graph-title">
+        <div class="sbom-card-head sbom-graph-head">
+            <h2 id="sbom-graph-title">{{ icon("pipeline", 18) }} Dependency Graph</h2>
+            <button type="button" class="btn btn--secondary btn--sm btn-open-full-graph">
+                View Full Graph &rarr;
+            </button>
+        </div>
+        <div class="sbom-graph-canvas" id="sbom-graph-preview"
+             data-root="{{ sbom.project_name }}"
+             data-nodes="{{ sbom.graph_nodes|tojson|forceescape }}">
+        </div>
+    </article>
 </section>
 
 <!-- Component Details Modal -->
@@ -161,8 +338,9 @@
             <div><dt>License</dt><dd><strong id="comp-modal-license">-</strong></dd></div>
             <div><dt>Package URL (PURL)</dt><dd><code id="comp-modal-purl">-</code></dd></div>
             <div><dt>Classification</dt><dd id="comp-modal-type">-</dd></div>
+            <div><dt>Ecosystem</dt><dd id="comp-modal-ecosystem">-</dd></div>
+            <div><dt>Vulnerability Status</dt><dd id="comp-modal-vuln">-</dd></div>
             <div><dt>Associated Build</dt><dd>Build #{{ sbom.run_id }} (commit <code>{{ sbom.commit }}</code>)</dd></div>
-            <div><dt>Target Ecosystem</dt><dd>PyPI (Python 3.12)</dd></div>
         </dl>
 
         <div class="comp-section">
@@ -175,6 +353,22 @@
             <p class="comp-standard-info">
                 This component specification complies with the CycloneDX 1.5 standard and is cataloged for automated SBOM audits and CVE correlation.
             </p>
+        </div>
+    </div>
+</dialog>
+
+<!-- Full Dependency Graph Modal -->
+<dialog class="modal sbom-graph-modal" id="graph-modal" aria-labelledby="graph-modal-title">
+    <div class="modal__head">
+        <h2 id="graph-modal-title">Full Dependency Graph — {{ sbom.project_name }}</h2>
+        <button type="button" class="btn btn--icon" id="graph-modal-close" aria-label="Close graph">
+            {{ icon("close", 18) }}
+        </button>
+    </div>
+    <div class="modal__body">
+        <div class="sbom-graph-canvas sbom-graph-canvas--full" id="sbom-graph-full"
+             data-root="{{ sbom.project_name }}"
+             data-nodes="{{ components[:16]|tojson|forceescape }}">
         </div>
     </div>
 </dialog>
