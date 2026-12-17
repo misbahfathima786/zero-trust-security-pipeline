@@ -57,7 +57,7 @@
 }
 
 .stepper__step--passed:not(:last-child)::after {
-    background: #7cc9a6;
+    background: var(--success-color);
 }
 
 .stepper__node {

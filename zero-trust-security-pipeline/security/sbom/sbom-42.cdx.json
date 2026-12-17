@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:88f76053-41d8-4865-a624-aeec2eadbc26",
+  "serialNumber": "urn:uuid:d7ed0399-76fb-4e38-9f31-d8c77e7f9473",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-13T06:53:41.953298+00:00",
+    "timestamp": "2026-12-17T10:05:24.625209+00:00",
     "tools": [
       {
         "vendor": "SecureBuild",

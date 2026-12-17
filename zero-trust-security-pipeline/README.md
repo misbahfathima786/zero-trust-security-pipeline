@@ -29,6 +29,28 @@ Software projects may contain exposed secrets, vulnerable dependencies, and inse
 - 🔍 Gitleaks
 - 🛡️ Trivy
 
+## Authentication setup
+
+Email/password registration is enabled without an invitation code.
+
+Google and GitHub login are optional and require OAuth client credentials in the
+project `.env` file:
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+```
+
+Configure these callback URLs in the provider's OAuth application settings:
+
+- Google: `http://127.0.0.1:5000/oauth/google/callback`
+- GitHub: `http://127.0.0.1:5000/oauth/github/callback`
+
+For a deployed site, replace `http://127.0.0.1:5000` with the deployed base URL.
+Restart Flask after changing OAuth credentials.
+
 ## 🚧 Project Status
 
 Initial setup and development.

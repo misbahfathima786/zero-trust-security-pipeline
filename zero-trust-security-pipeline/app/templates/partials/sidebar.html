@@ -13,10 +13,10 @@
     ("vulnerabilities", "Vulnerability Results", "trivy",     "vulnerabilities.index"),
     ("sbom",            "SBOM",                  "sbom",      "sbom.index"),
     ("history",         "Security History",      "history",   "history.index"),
-    ("policy",          "Policy",                "policy",    None),
-    ("reports",         "Reports",               "reports",   None),
-    ("chatbot",         "Chatbot",               "chatbot",   None),
-    ("settings",        "Settings",              "settings",  None)
+    ("policy",          "Policy",                "policy",    "features.policy"),
+    ("reports",         "Reports",               "reports",   "features.reports"),
+    ("chatbot",         "Chatbot",               "chatbot",   "features.chatbot"),
+    ("settings",        "Settings",              "settings",  "features.settings")
 ] %}
 
 <aside class="sidebar">
@@ -42,6 +42,12 @@
     </nav>
 
     <div class="sidebar-bottom">
+        <button type="button" class="theme-toggle" id="theme-toggle"
+                aria-label="Switch to dark mode" aria-pressed="false">
+            {{ icon("sun", 18, "theme-toggle__sun") }}
+            {{ icon("moon", 18, "theme-toggle__moon") }}
+            <span data-theme-label>Light mode</span>
+        </button>
         <form method="POST" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="logout-button">Logout</button>

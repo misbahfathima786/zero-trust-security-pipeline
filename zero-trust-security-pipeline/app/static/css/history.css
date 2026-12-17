@@ -80,10 +80,10 @@
     border-radius: 50%;
 }
 
-.legend-item--critical .legend-dot { background: #c72f40; }
-.legend-item--high .legend-dot     { background: #c7640f; }
-.legend-item--medium .legend-dot   { background: #d49300; }
-.legend-item--low .legend-dot      { background: #1b6b49; }
+.legend-item--critical .legend-dot { background: var(--severity-critical); }
+.legend-item--high .legend-dot     { background: var(--severity-high); }
+.legend-item--medium .legend-dot   { background: var(--severity-medium); }
+.legend-item--low .legend-dot      { background: var(--severity-low); }
 
 /* Chart Container & SVG */
 .chart-container {
@@ -100,7 +100,7 @@
 }
 
 .chart-grid-line {
-    stroke: #eeeaf6;
+    stroke: var(--border);
     stroke-width: 1;
     stroke-dasharray: 3 3;
 }
@@ -119,13 +119,14 @@
     transition: stroke-width 0.15s;
 }
 
-.chart-line--critical { stroke: #c72f40; }
-.chart-line--high     { stroke: #c7640f; }
-.chart-line--medium   { stroke: #d49300; }
-.chart-line--low      { stroke: #1b6b49; }
+.chart-line--critical { stroke: var(--severity-critical); }
+.chart-line--high     { stroke: var(--severity-high); }
+.chart-line--medium   { stroke: var(--severity-medium); }
+.chart-line--low      { stroke: var(--severity-low); }
 
 .chart-point {
     cursor: pointer;
+    fill: var(--bg-card);
     transition: r 0.15s, stroke-width 0.15s;
 }
 
@@ -195,13 +196,13 @@
 }
 
 .risk-badge--down {
-    background: #e3f4ec;
-    color: #1b6b49;
+    background: var(--success-soft);
+    color: var(--success-color);
 }
 
 .risk-badge--up {
-    background: #fde8eb;
-    color: #c72f40;
+    background: var(--danger-soft);
+    color: var(--danger-color);
 }
 
 .risk-badge--neutral {
@@ -213,7 +214,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #faf9fd;
+    background: var(--surface-muted);
     padding: 16px 14px;
     border-radius: 10px;
     border: 1px solid var(--border);
@@ -249,8 +250,8 @@
     line-height: 1.1;
 }
 
-.risk-stat-number--down { color: #1b6b49; }
-.risk-stat-number--up { color: #c72f40; }
+.risk-stat-number--down { color: var(--success-color); }
+.risk-stat-number--up { color: var(--danger-color); }
 .risk-stat-number--neutral { color: var(--primary); }
 
 .risk-stat-sub {
@@ -260,7 +261,7 @@
 }
 
 .risk-explanation {
-    background: #fdfcff;
+    background: var(--surface-muted);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 12px 14px;
@@ -299,10 +300,10 @@
     font-weight: 600;
 }
 
-.count-badge--critical { background: #fde8eb; color: #c72f40; }
-.count-badge--high     { background: #fdf1d6; color: #c7640f; }
-.count-badge--medium   { background: #fef8e7; color: #99700a; }
-.count-badge--low      { background: #e3f4ec; color: #1b6b49; }
+.count-badge--critical { background: var(--danger-soft); color: var(--danger-color); }
+.count-badge--high     { background: var(--warning-soft); color: var(--warning-color); }
+.count-badge--medium   { background: var(--warning-soft); color: var(--warning-color); }
+.count-badge--low      { background: var(--success-soft); color: var(--success-color); }
 
 .build-link strong {
     font-size: 14px;

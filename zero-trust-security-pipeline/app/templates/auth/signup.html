@@ -1,88 +1,76 @@
-
 {% extends "base.html" %}
 
-{% block title %}Sign Up | Zero Trust Security Pipeline{% endblock %}
+{% block title %}Create Account | Zero Trust Security Pipeline{% endblock %}
 
 {% block content %}
-
-<div class="auth-page">
-
-    <div class="auth-brand-panel">
+<main class="auth-page">
+    <section class="auth-brand-panel">
         <div class="brand-content">
+            <p class="brand-terminal-path">&gt; zero-trust/security-pipeline</p>
             <h1>ZERO TRUST</h1>
-            <h2>SECURITY PIPELINE</h2>
-            <p>
-                Join the team and contribute to a more secure
-                software supply chain.
+            <h2>SECURITY_PIPELINE</h2>
+            <p class="brand-description">
+                Join the team and contribute to a more secure software supply chain.
             </p>
+
+            <div class="brand-terminal" aria-hidden="true">
+                <div class="terminal-bar">
+                    <span class="terminal-dot terminal-dot--red"></span>
+                    <span class="terminal-dot terminal-dot--yellow"></span>
+                    <span class="terminal-dot terminal-dot--green"></span>
+                    <span>pipeline.yml</span>
+                </div>
+                <div class="terminal-code">
+                    <span class="terminal-comment"># never trust, always verify</span>
+                    <span class="terminal-key">stages:</span>
+                    <span><b>- commit</b>&nbsp;&nbsp; # verify author identity</span>
+                    <span><b>- scan</b>&nbsp;&nbsp;&nbsp; # check code and dependencies</span>
+                    <span><b>- sign</b>&nbsp;&nbsp;&nbsp; # sign build artifacts</span>
+                    <span><b>- verify</b>&nbsp; # validate signatures</span>
+                    <span><b>- deploy</b>&nbsp; # release trusted builds only</span>
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
 
-    <div class="auth-form-panel">
+    <section class="auth-form-panel">
         <div class="auth-form-container">
-
+            <p class="auth-command">$ auth_register --invite</p>
             <h2>Create Account</h2>
-            <p class="auth-subtitle">Register using your team invitation code.</p>
+            <p class="auth-subtitle">Create your account and start securing your pipeline.</p>
+
+            <div class="oauth-actions">
+                <a class="oauth-button" href="{{ url_for('auth.oauth_login', provider='google') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.3h5.4a4.6 4.6 0 0 1-2 3v2.6h3.2c1.9-1.7 3-4.3 3-7.7Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2.1 1-3.4 1a5.9 5.9 0 0 1-5.5-4.1H3.2v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.5 14a6 6 0 0 1 0-4V7.4H3.2a10 10 0 0 0 0 9.2L6.5 14Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.7 9.7 0 0 0 12 2a10 10 0 0 0-8.8 5.4L6.5 10A5.9 5.9 0 0 1 12 5.9Z"/></svg>
+                    Continue with Google
+                </a>
+                <a class="oauth-button" href="{{ url_for('auth.oauth_login', provider='github') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.61-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.58 9.58 0 0 1 12 6.82c.85 0 1.71.11 2.51.34 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.86v2.76c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                    Continue with GitHub
+                </a>
+            </div>
+
+            <div class="auth-divider"><span>or create with email</span></div>
 
             <form method="POST" action="{{ url_for('auth.signup') }}">
                 {{ form.hidden_tag() }}
-
-                <div class="form-group">
-                    {{ form.display_name.label }}
-                    {{ form.display_name(class="form-control",
-                                         placeholder="Enter your full name") }}
-                    {% for error in form.display_name.errors %}
-                        <small class="field-error">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    {{ form.email.label }}
-                    {{ form.email(class="form-control",
-                                  placeholder="Enter your email") }}
-                    {% for error in form.email.errors %}
-                        <small class="field-error">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    {{ form.password.label }}
-                    {{ form.password(class="form-control",
-                                     placeholder="At least 10 characters") }}
-                    {% for error in form.password.errors %}
-                        <small class="field-error">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    {{ form.confirm_password.label }}
-                    {{ form.confirm_password(class="form-control",
-                                              placeholder="Re-enter your password") }}
-                    {% for error in form.confirm_password.errors %}
-                        <small class="field-error">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    {{ form.invite_code.label }}
-                    {{ form.invite_code(class="form-control",
-                                        placeholder="Enter team invitation code") }}
-                    {% for error in form.invite_code.errors %}
-                        <small class="field-error">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
+                {% for field in (form.display_name, form.email, form.password, form.confirm_password) %}
+                    <div class="form-group">
+                        {{ field.label }}
+                        {{ field(class="form-control", placeholder={
+                            "display_name": "Your full name",
+                            "email": "you@company.com",
+                            "password": "At least 10 characters",
+                            "confirm_password": "Re-enter your password"
+                        }[field.name]) }}
+                        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                    </div>
+                {% endfor %}
                 {{ form.submit(class="auth-button") }}
             </form>
 
-            <p class="auth-footer">
-                Already have an account?
-                <a href="{{ url_for('auth.login') }}">Login</a>
-            </p>
-
+            <p class="auth-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
         </div>
-    </div>
-
-</div>
-
+    </section>
+</main>
 {% endblock %}

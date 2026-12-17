@@ -147,6 +147,70 @@ document.addEventListener("DOMContentLoaded", function () {
         uploadAlert.textContent = message;
     }
 
+    function pollScanStatus(statusUrl, redirectUrl) {
+        let attempts = 0;
+        const maxAttempts = 120;
+
+        function updateProgress(status) {
+            const progress = status === "running" ? 65 : 40;
+            progressBar.style.width = progress + "%";
+            progressPercent.textContent = progress + "%";
+            progressText.textContent = status === "running"
+                ? "Security scanners are running..."
+                : "Scan queued for background processing...";
+        }
+
+        function poll() {
+            attempts += 1;
+            fetch(statusUrl, {
+                credentials: "same-origin",
+                headers: { "Accept": "application/json" }
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("Unable to retrieve scan progress.");
+                    }
+                    return response.json();
+                })
+                .then(function (job) {
+                    updateProgress(job.status);
+
+                    if (job.status === "completed") {
+                        progressBar.style.width = "100%";
+                        progressPercent.textContent = "100%";
+                        progressText.textContent = "Scan completed! Loading pipeline execution...";
+                        setTimeout(function () {
+                            window.location.href = redirectUrl || job.redirect_url;
+                        }, 600);
+                        return;
+                    }
+
+                    if (job.status === "failed") {
+                        progressWrap.hidden = true;
+                        uploadBtn.disabled = false;
+                        showAlert("blocked", job.error || "The background scan failed.");
+                        return;
+                    }
+
+                    if (attempts >= maxAttempts) {
+                        progressWrap.hidden = true;
+                        uploadBtn.disabled = false;
+                        showAlert("blocked", "The scan is taking longer than expected. Check the pipeline page for progress.");
+                        return;
+                    }
+
+                    setTimeout(poll, 1000);
+                })
+                .catch(function () {
+                    progressWrap.hidden = true;
+                    uploadBtn.disabled = false;
+                    showAlert("blocked", "Unable to retrieve scan progress. Please try again.");
+                });
+        }
+
+        poll();
+    }
+
     // Handle Upload & Scan submission
     uploadForm.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -182,30 +246,26 @@ document.addEventListener("DOMContentLoaded", function () {
         };
 
         xhr.onload = function () {
-            progressBar.style.width = "85%";
-            progressPercent.textContent = "85%";
-            progressText.textContent = "Running security scanners & policy evaluation...";
+            let res;
+            try {
+                res = JSON.parse(xhr.responseText);
+            } catch (err) {
+                progressWrap.hidden = true;
+                uploadBtn.disabled = false;
+                showAlert("blocked", "The server returned an invalid response.");
+                return;
+            }
 
-            setTimeout(() => {
-                try {
-                    const res = JSON.parse(xhr.responseText);
-                    if (xhr.status >= 200 && xhr.status < 300 && res.success) {
-                        progressBar.style.width = "100%";
-                        progressPercent.textContent = "100%";
-                        progressText.textContent = "Scan completed! Loading pipeline execution...";
-                        setTimeout(() => {
-                            window.location.href = res.redirect_url || `/pipeline/${res.run_id}`;
-                        }, 600);
-                    } else {
-                        progressWrap.hidden = true;
-                        uploadBtn.disabled = false;
-                        showAlert("blocked", res.error || res.message || "An error occurred during file scanning.");
-                    }
-                } catch (err) {
-                    // Fallback redirect if non-JSON
-                    window.location.reload();
-                }
-            }, 600);
+            if (xhr.status >= 200 && xhr.status < 300 && res.success) {
+                progressBar.style.width = "40%";
+                progressPercent.textContent = "40%";
+                progressText.textContent = "Scan queued for background processing...";
+                pollScanStatus(res.status_url, res.redirect_url);
+            } else {
+                progressWrap.hidden = true;
+                uploadBtn.disabled = false;
+                showAlert("blocked", res.error || res.message || "An error occurred while queueing the scan.");
+            }
         };
 
         xhr.onerror = function () {
